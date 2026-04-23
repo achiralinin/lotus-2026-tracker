@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOTUS 2026 KOL Campaign Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-hover: #222633;
+    --border: #2a2e3d;
+    --text: #e4e6ed;
+    --text-muted: #8b8fa3;
+    --accent: #f59e0b;
+    --accent-dim: rgba(245,158,11,0.15);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.15);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59,130,246,0.15);
+    --purple: #a855f7;
+    --purple-dim: rgba(168,85,247,0.15);
+    --theme1: #f97316;
+    --theme2: #06b6d4;
+    --theme3: #8b5cf6;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height:100vh; }
+
+  .header { background: linear-gradient(135deg, #1a1d27 0%, #222633 100%); border-bottom: 1px solid var(--border); padding: 24px 32px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+  .header-left { display:flex; align-items:center; gap:16px; }
+  .logo { width:48px; height:48px; background: linear-gradient(135deg, var(--accent), #f97316); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; color:#fff; }
+  .header h1 { font-size:22px; font-weight:700; letter-spacing:-0.5px; }
+  .header h1 span { color: var(--accent); }
+  .header-sub { font-size:13px; color:var(--text-muted); margin-top:2px; }
+  .header-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .btn { padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:13px; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { background:var(--card-hover); border-color:var(--accent); }
+  .btn-primary { background:var(--accent); color:#000; border-color:var(--accent); font-weight:600; }
+  .btn-primary:hover { background:#d97706; }
+
+  .container { max-width:1400px; margin:0 auto; padding:24px; }
+
+  /* Stats row */
+  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px; }
+  .stat-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .stat-label { font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+  .stat-value { font-size:28px; font-weight:700; }
+  .stat-sub { font-size:12px; color:var(--text-muted); margin-top:4px; }
+  .stat-green { color: var(--green); }
+  .stat-amber { color: var(--accent); }
+  .stat-red { color: var(--red); }
+  .stat-blue { color: var(--blue); }
+
+  /* Tabs */
+  .tabs { display:flex; gap:4px; margin-bottom:24px; background:var(--card); border-radius:12px; padding:4px; border:1px solid var(--border); overflow-x:auto; }
+  .tab { padding:10px 20px; border-radius:8px; cursor:pointer; font-size:14px; font-weight:500; color:var(--text-muted); transition:all 0.2s; white-space:nowrap; border:none; background:transparent; }
+  .tab:hover { color:var(--text); background:var(--card-hover); }
+  .tab.active { background:var(--accent); color:#000; font-weight:600; }
+
+  /* Gantt-like timeline */
+  .timeline-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+  .timeline-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .timeline-title { font-size:18px; font-weight:700; }
+  .theme-badge { padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+  .theme-badge-1 { background: rgba(249,115,22,0.15); color: var(--theme1); }
+  .theme-badge-2 { background: rgba(6,182,212,0.15); color: var(--theme2); }
+  .theme-badge-3 { background: rgba(139,92,246,0.15); color: var(--theme3); }
+
+  /* Task list */
+  .task-table { width:100%; border-collapse:collapse; }
+  .task-table th { text-align:left; padding:10px 12px; font-size:12px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); }
+  .task-table td { padding:12px; border-bottom:1px solid var(--border); font-size:14px; vertical-align:middle; }
+  .task-table tr:last-child td { border-bottom:none; }
+  .task-table tr:hover td { background: var(--card-hover); }
+
+  .status-chip { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; transition:all 0.2s; user-select:none; }
+  .status-chip:hover { filter: brightness(1.2); transform:scale(1.05); }
+  .status-pending { background:var(--blue-dim); color:var(--blue); }
+  .status-in-progress { background:var(--accent-dim); color:var(--accent); }
+  .status-completed { background:var(--green-dim); color:var(--green); }
+  .status-overdue { background:var(--red-dim); color:var(--red); }
+  .status-due-soon { background:rgba(249,115,22,0.2); color:#fb923c; }
+
+  .status-dot { width:8px; height:8px; border-radius:50%; }
+  .status-dot.pending { background:var(--blue); }
+  .status-dot.in-progress { background:var(--accent); }
+  .status-dot.completed { background:var(--green); }
+  .status-dot.overdue { background:var(--red); animation:pulse 1.5s infinite; }
+  .status-dot.due-soon { background:#fb923c; animation:pulse 2s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .owner-chip { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:600; }
+  .owner-agency { background:rgba(59,130,246,0.15); color:var(--blue); }
+  .owner-client { background:rgba(168,85,247,0.15); color:var(--purple); }
+  .owner-kol { background:rgba(34,197,94,0.15); color:var(--green); }
+
+  .days-badge { display:inline-block; padding:2px 8px; border-radius:8px; font-size:11px; font-weight:600; }
+  .days-remaining { background:var(--accent-dim); color:var(--accent); }
+  .days-overdue { background:var(--red-dim); color:var(--red); }
+  .days-ok { background:var(--green-dim); color:var(--green); }
+
+  /* Budget bar */
+  .budget-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+  .budget-row { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+  .budget-label { width:160px; font-size:13px; color:var(--text-muted); flex-shrink:0; }
+  .budget-bar-wrap { flex:1; height:24px; background:var(--bg); border-radius:12px; overflow:hidden; position:relative; }
+  .budget-bar { height:100%; border-radius:12px; transition:width 0.6s ease; display:flex; align-items:center; justify-content:flex-end; padding-right:8px; font-size:11px; font-weight:600; }
+  .budget-amount { font-size:14px; font-weight:700; width:120px; text-align:right; flex-shrink:0; }
+
+  /* Visual Gantt */
+  .gantt-wrap { overflow-x:auto; margin-top:16px; }
+  .gantt-container { min-width:900px; }
+  .gantt-months { display:flex; border-bottom:1px solid var(--border); }
+  .gantt-month { flex:1; text-align:center; padding:8px; font-size:12px; color:var(--text-muted); font-weight:600; }
+  .gantt-row { display:flex; align-items:center; padding:8px 0; border-bottom:1px solid rgba(42,46,61,0.5); }
+  .gantt-label { width:180px; font-size:13px; padding-right:12px; flex-shrink:0; }
+  .gantt-bars { flex:1; position:relative; height:28px; display:flex; }
+  .gantt-cell { flex:1; position:relative; }
+  .gantt-bar { position:absolute; height:22px; top:3px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:600; color:#fff; }
+
+  /* Modal */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:1000; align-items:center; justify-content:center; }
+  .modal-overlay.active { display:flex; }
+  .modal { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:32px; max-width:500px; width:90%; max-height:80vh; overflow-y:auto; }
+  .modal h2 { font-size:18px; margin-bottom:16px; }
+  .modal label { display:block; font-size:13px; color:var(--text-muted); margin-bottom:4px; margin-top:12px; }
+  .modal select, .modal input, .modal textarea { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; outline:none; }
+  .modal select:focus, .modal input:focus { border-color:var(--accent); }
+  .modal-actions { display:flex; gap:8px; margin-top:20px; justify-content:flex-end; }
+
+  /* Notification bell */
+  .notif-wrapper { position:relative; }
+  .notif-count { position:absolute; top:-6px; right:-6px; background:var(--red); color:#fff; font-size:10px; font-weight:700; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .notif-panel { display:none; position:absolute; top:100%; right:0; margin-top:8px; width:360px; background:var(--card); border:1px solid var(--border); border-radius:12px; z-index:100; max-height:400px; overflow-y:auto; box-shadow:0 8px 32px rgba(0,0,0,0.3); }
+  .notif-panel.active { display:block; }
+  .notif-item { padding:12px 16px; border-bottom:1px solid var(--border); font-size:13px; }
+  .notif-item:last-child { border-bottom:none; }
+  .notif-item .ni-title { font-weight:600; margin-bottom:4px; }
+  .notif-item .ni-time { font-size:11px; color:var(--text-muted); }
+
+  /* Progress ring */
+  .progress-ring { display:flex; align-items:center; gap:12px; }
+  .ring-svg { transform:rotate(-90deg); }
+  .ring-bg { fill:none; stroke:var(--border); }
+  .ring-fill { fill:none; stroke-linecap:round; transition:stroke-dashoffset 0.6s ease; }
+
+  /* Responsive */
+  @media(max-width:768px) {
+    .container { padding:12px; }
+    .header { padding:16px; }
+    .stats { grid-template-columns:1fr 1fr; }
+    .task-table { font-size:12px; }
+    .gantt-label { width:120px; }
+  }
+
+  /* Today marker */
+  .today-line { position:absolute; top:0; bottom:0; width:2px; background:var(--red); z-index:5; }
+  .today-label { position:absolute; top:-18px; font-size:9px; color:var(--red); font-weight:600; transform:translateX(-50%); white-space:nowrap; }
+
+  /* Filter */
+  .filter-row { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+  .filter-label { font-size:13px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">L</div>
+    <div>
+      <h1>LOTUS <span>2026</span> KOL Campaign</h1>
+      <div class="header-sub">Dashboard &mdash; Total Budget 3,000,000 THB &mdash; May-Oct 2026</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="notif-wrapper">
+      <button class="btn" onclick="toggleNotifications()" id="notifBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        Alerts
+        <span class="notif-count" id="notifCount">0</span>
+      </button>
+      <div class="notif-panel" id="notifPanel"></div>
+    </div>
+    <button class="btn" onclick="exportData()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export JSON
+    </button>
+    <label class="btn" style="margin:0">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import JSON
+      <input type="file" accept=".json" onchange="importData(event)" style="display:none">
+    </label>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Stats -->
+  <div class="stats" id="statsRow"></div>
+
+  <!-- Tabs -->
+  <div class="tabs" id="tabsBar">
+    <button class="tab active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" data-tab="theme1" onclick="switchTab('theme1')">Theme 1: Party</button>
+    <button class="tab" data-tab="theme2" onclick="switchTab('theme2')">Theme 2: Full</button>
+    <button class="tab" data-tab="theme3" onclick="switchTab('theme3')">Theme 3: Chill</button>
+    <button class="tab" data-tab="budget" onclick="switchTab('budget')">Budget</button>
+    <button class="tab" data-tab="gantt" onclick="switchTab('gantt')">Gantt Timeline</button>
+  </div>
+
+  <!-- Content sections -->
+  <div id="content-overview"></div>
+  <div id="content-theme1" style="display:none"></div>
+  <div id="content-theme2" style="display:none"></div>
+  <div id="content-theme3" style="display:none"></div>
+  <div id="content-budget" style="display:none"></div>
+  <div id="content-gantt" style="display:none"></div>
+</div>
+
+<!-- Status Change Modal -->
+<div class="modal-overlay" id="statusModal">
+  <div class="modal">
+    <h2 id="modalTitle">Update Task Status</h2>
+    <label>Status</label>
+    <select id="modalStatus">
+      <option value="pending">Pending</option>
+      <option value="in-progress">In Progress</option>
+      <option value="completed">Completed</option>
+    </select>
+    <label>Notes</label>
+    <textarea id="modalNotes" rows="3" placeholder="Add notes (optional)..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStatus()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === DATA ===
+const THEMES = [
+  {
+    id: 'theme1', name: 'Theme 1: กรอบปาร์ตี้', nameEn: 'Party',
+    period: 'พ.ค. — มิ.ย. 2026', budget: 600000,
+    products: 'ขาไก่ (Supporting) / น่องไก่ (HERO) / หนังไก่กรอบ (HERO)',
+    color: '#f97316', colorDim: 'rgba(249,115,22,0.15)',
+    tasks: [
+      { id:'t1-1', step:'ส่ง KOL List', date:'2026-04-03', endDate:'2026-04-03', owner:'Agency', days:1, status:'pending', notes:'' },
+      { id:'t1-2', step:'ลูกค้าเลือก KOL', date:'2026-04-06', endDate:'2026-04-07', owner:'Client', days:2, status:'pending', notes:'จบภายใน 7 เม.ย.' },
+      { id:'t1-3', step:'ยืนยัน & Brief KOL', date:'2026-04-08', endDate:'2026-04-09', owner:'Agency', days:2, status:'pending', notes:'' },
+      { id:'t1-h', step:'🔴 สงกรานต์ (หยุดยาว)', date:'2026-04-11', endDate:'2026-04-15', owner:'—', days:0, status:'completed', notes:'วันหยุดราชการ 13-15 เม.ย.' },
+      { id:'t1-3b', step:'KOL ส่ง Storyline', date:'2026-04-10', endDate:'2026-04-16', owner:'KOL', days:2, status:'pending', notes:'2 วันทำการ (สงกรานต์คั่น)' },
+      { id:'t1-3c', step:'คอมเมนต์ Storyline', date:'2026-04-17', endDate:'2026-04-17', owner:'Client', days:1, status:'pending', notes:'จบก่อนหลิงลาพักร้อน' },
+      { id:'t1-v', step:'🏖️ หลิงลาพักร้อน', date:'2026-04-20', endDate:'2026-04-24', owner:'—', days:0, status:'completed', notes:'ไม่มี Client task ช่วงนี้' },
+      { id:'t1-4', step:'KOL ถ่ายจริง + ส่ง Draft', date:'2026-04-20', endDate:'2026-04-24', owner:'KOL', days:5, status:'pending', notes:'KOL ทำงานระหว่างหลิงลา' },
+      { id:'t1-5', step:'คอมเมนต์ Draft', date:'2026-04-27', endDate:'2026-04-28', owner:'Client', days:2, status:'pending', notes:'หลิงกลับมา' },
+      { id:'t1-6', step:'KOL แก้ไข', date:'2026-04-29', endDate:'2026-04-29', owner:'KOL', days:1, status:'pending', notes:'' },
+      { id:'t1-7', step:'Final Approve', date:'2026-04-30', endDate:'2026-04-30', owner:'Client', days:1, status:'pending', notes:'' },
+      { id:'t1-9', step:'โพสต์', date:'2026-05-01', endDate:'2026-05-01', owner:'KOL', days:1, status:'pending', notes:'' },
+      { id:'t1-10', step:'Boost & Report', date:'2026-05-01', endDate:'2026-05-15', owner:'Agency', days:11, status:'pending', notes:'วันทำการ' }
+    ]
+  },
+  {
+    id: 'theme2', name: 'Theme 2: กรอบจัดเต็ม', nameEn: 'Full',
+    period: 'ก.ค. — ส.ค. 2026', budget: 1400000,
+    products: 'ขาไก่ (HERO) / น่องไก่ (HERO) / หนังไก่กรอบ (Supporting)',
+    color: '#06b6d4', colorDim: 'rgba(6,182,212,0.15)',
+    tasks: [
+      { id:'t2-1', step:'ส่ง KOL List', date:'2026-06-01', endDate:'2026-06-01', owner:'Agency', days:1, status:'pending', notes:'' },
+      { id:'t2-2', step:'ลูกค้าเลือก KOL', date:'2026-06-02', endDate:'2026-06-05', owner:'Client', days:4, status:'pending', notes:'' },
+      { id:'t2-3', step:'ยืนยัน & Brief', date:'2026-06-08', endDate:'2026-06-10', owner:'Agency', days:3, status:'pending', notes:'' },
+      { id:'t2-3b', step:'KOL ส่ง Storyline', date:'2026-06-11', endDate:'2026-06-12', owner:'KOL', days:2, status:'pending', notes:'' },
+      { id:'t2-3c', step:'คอมเมนต์ Storyline', date:'2026-06-15', endDate:'2026-06-16', owner:'Client', days:2, status:'pending', notes:'Approve แล้ว KOL ไปถ่ายจริง' },
+      { id:'t2-4', step:'KOL ถ่ายจริง + ส่ง Draft', date:'2026-06-17', endDate:'2026-06-23', owner:'KOL', days:5, status:'pending', notes:'5 วันทำการ' },
+      { id:'t2-5', step:'คอมเมนต์ Draft', date:'2026-06-24', endDate:'2026-06-25', owner:'Client', days:2, status:'pending', notes:'' },
+      { id:'t2-6', step:'KOL แก้ไข', date:'2026-06-26', endDate:'2026-06-29', owner:'KOL', days:2, status:'pending', notes:'2 วันทำการ (ข้ามเสาร์อาทิตย์)' },
+      { id:'t2-7', step:'Final Approve', date:'2026-06-30', endDate:'2026-06-30', owner:'Client', days:1, status:'pending', notes:'' },
+      { id:'t2-9', step:'โพสต์', date:'2026-07-01', endDate:'2026-07-01', owner:'KOL', days:1, status:'pending', notes:'' },
+      { id:'t2-10', step:'Boost & Report', date:'2026-07-01', endDate:'2026-07-14', owner:'Agency', days:10, status:'pending', notes:'วันทำการ' }
+    ]
+  },
+  {
+    id: 'theme3', name: 'Theme 3: กรอบเพลิน', nameEn: 'Chill',
+    period: 'ก.ย. — ต.ค. 2026', budget: 850000,
+    products: 'ขาไก่ (HERO) / น่องไก่ (HERO) / หนังไก่กรอบ (Supporting)',
+    color: '#8b5cf6', colorDim: 'rgba(139,92,246,0.15)',
+    tasks: [
+      { id:'t3-1', step:'ส่ง KOL List', date:'2026-08-04', endDate:'2026-08-04', owner:'Agency', days:1, status:'pending', notes:'' },
+      { id:'t3-2', step:'ลูกค้าเลือก KOL', date:'2026-08-05', endDate:'2026-08-10', owner:'Client', days:4, status:'pending', notes:'' },
+      { id:'t3-3', step:'ยืนยัน & Brief', date:'2026-08-11', endDate:'2026-08-13', owner:'Agency', days:3, status:'pending', notes:'' },
+      { id:'t3-3b', step:'KOL ส่ง Storyline', date:'2026-08-14', endDate:'2026-08-17', owner:'KOL', days:2, status:'pending', notes:'2 วันทำการ (ข้ามเสาร์อาทิตย์)' },
+      { id:'t3-3c', step:'คอมเมนต์ Storyline', date:'2026-08-18', endDate:'2026-08-19', owner:'Client', days:2, status:'pending', notes:'Approve แล้ว KOL ไปถ่ายจริง' },
+      { id:'t3-4', step:'KOL ถ่ายจริง + ส่ง Draft', date:'2026-08-20', endDate:'2026-08-26', owner:'KOL', days:5, status:'pending', notes:'5 วันทำการ' },
+      { id:'t3-5', step:'คอมเมนต์ Draft', date:'2026-08-27', endDate:'2026-08-28', owner:'Client', days:2, status:'pending', notes:'' },
+      { id:'t3-6', step:'KOL แก้ไข', date:'2026-08-31', endDate:'2026-08-31', owner:'KOL', days:1, status:'pending', notes:'' },
+      { id:'t3-7', step:'Final Approve', date:'2026-09-01', endDate:'2026-09-01', owner:'Client', days:1, status:'pending', notes:'' },
+      { id:'t3-9', step:'โพสต์', date:'2026-09-02', endDate:'2026-09-02', owner:'KOL', days:1, status:'pending', notes:'' },
+      { id:'t3-10', step:'Boost & Report', date:'2026-09-02', endDate:'2026-09-15', owner:'Agency', days:10, status:'pending', notes:'วันทำการ' }
+    ]
+  }
+];
+
+let currentThemeIdx = null;
+let currentTaskIdx = null;
+const today = new Date();
+today.setHours(0,0,0,0);
+
+// === HELPERS ===
+function daysDiff(dateStr) {
+  const d = new Date(dateStr);
+  d.setHours(0,0,0,0);
+  return Math.ceil((d - today) / 86400000);
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('th-TH', { day:'numeric', month:'short' });
+}
+
+function formatBudget(n) {
+  return n.toLocaleString('th-TH');
+}
+
+function ownerClass(o) {
+  if (o === 'Agency') return 'owner-agency';
+  if (o === 'Client') return 'owner-client';
+  return 'owner-kol';
+}
+
+function getEffectiveStatus(task) {
+  if (task.status === 'completed') return 'completed';
+  const diff = daysDiff(task.endDate || task.date);
+  if (diff < 0) return 'overdue';
+  if (diff <= 3) return 'due-soon';
+  if (task.status === 'in-progress') return 'in-progress';
+  return 'pending';
+}
+
+function statusLabel(s) {
+  const map = { 'pending':'Pending', 'in-progress':'In Progress', 'completed':'Completed', 'overdue':'Overdue', 'due-soon':'Due Soon' };
+  return map[s] || s;
+}
+
+// === RENDER ===
+function renderStats() {
+  const allTasks = THEMES.flatMap(t => t.tasks);
+  const total = allTasks.length;
+  const completed = allTasks.filter(t => t.status === 'completed').length;
+  const overdue = allTasks.filter(t => getEffectiveStatus(t) === 'overdue').length;
+  const dueSoon = allTasks.filter(t => getEffectiveStatus(t) === 'due-soon').length;
+  const pct = total > 0 ? Math.round(completed / total * 100) : 0;
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Overall Progress</div>
+      <div class="stat-value stat-green">${pct}%</div>
+      <div class="stat-sub">${completed} / ${total} tasks completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Due Within 3 Days</div>
+      <div class="stat-value stat-amber">${dueSoon}</div>
+      <div class="stat-sub">tasks need attention</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Overdue</div>
+      <div class="stat-value stat-red">${overdue}</div>
+      <div class="stat-sub">tasks past deadline</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Budget</div>
+      <div class="stat-value stat-blue">3M</div>
+      <div class="stat-sub">THB across 3 themes</div>
+    </div>
+  `;
+}
+
+function renderThemeSection(theme, themeIdx) {
+  const badgeClass = `theme-badge-${themeIdx + 1}`;
+  let html = `<div class="timeline-section">
+    <div class="timeline-header">
+      <div>
+        <div class="timeline-title">${theme.name}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px">${theme.products}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="theme-badge ${badgeClass}">${theme.period}</span>
+        <span style="font-size:14px;font-weight:700;color:${theme.color}">${formatBudget(theme.budget)} THB</span>
+      </div>
+    </div>
+    <table class="task-table">
+      <tr><th>#</th><th>Task</th><th>Start</th><th>End</th><th>Owner</th><th>Days</th><th>Status</th><th>Deadline</th></tr>`;
+
+  theme.tasks.forEach((task, i) => {
+    const es = getEffectiveStatus(task);
+    const diff = daysDiff(task.endDate || task.date);
+    let deadlineBadge = '';
+    if (task.status !== 'completed') {
+      if (diff < 0) deadlineBadge = `<span class="days-badge days-overdue">${Math.abs(diff)}d overdue</span>`;
+      else if (diff <= 3) deadlineBadge = `<span class="days-badge days-remaining">${diff}d left</span>`;
+      else deadlineBadge = `<span class="days-badge days-ok">${diff}d</span>`;
+    } else {
+      deadlineBadge = `<span class="days-badge days-ok">Done</span>`;
+    }
+
+    html += `<tr>
+      <td style="color:var(--text-muted)">${i+1}</td>
+      <td style="font-weight:500">${task.step}</td>
+      <td>${formatDate(task.date)}</td>
+      <td>${formatDate(task.endDate || task.date)}</td>
+      <td><span class="owner-chip ${ownerClass(task.owner)}">${task.owner}</span></td>
+      <td style="text-align:center">${task.days}</td>
+      <td>
+        <span class="status-chip status-${es}" onclick="openModal(${themeIdx}, ${i})">
+          <span class="status-dot ${es}"></span>
+          ${statusLabel(es)}
+        </span>
+      </td>
+      <td>${deadlineBadge}</td>
+    </tr>`;
+  });
+
+  html += `</table></div>`;
+  return html;
+}
+
+function renderOverview() {
+  let html = '';
+  THEMES.forEach((theme, i) => {
+    html += renderThemeSection(theme, i);
+  });
+  document.getElementById('content-overview').innerHTML = html;
+}
+
+function renderThemeTab(themeIdx) {
+  const theme = THEMES[themeIdx];
+  const containerId = `content-theme${themeIdx + 1}`;
+  document.getElementById(containerId).innerHTML = renderThemeSection(theme, themeIdx);
+}
+
+function renderBudget() {
+  const totalBudget = 3000000;
+  const budgets = [
+    { label: 'Theme 1: กรอบปาร์ตี้', amount: 600000, color: '#f97316' },
+    { label: 'Theme 2: กรอบจัดเต็ม', amount: 1400000, color: '#06b6d4' },
+    { label: 'Theme 3: กรอบเพลิน', amount: 850000, color: '#8b5cf6' },
+    { label: 'UGC + Creative', amount: 150000, color: '#22c55e' }
+  ];
+
+  let html = `<div class="budget-section">
+    <div class="timeline-header"><div class="timeline-title">Budget Breakdown</div></div>`;
+
+  budgets.forEach(b => {
+    const pct = (b.amount / totalBudget * 100).toFixed(1);
+    html += `<div class="budget-row">
+      <div class="budget-label">${b.label}</div>
+      <div class="budget-bar-wrap">
+        <div class="budget-bar" style="width:${pct}%;background:${b.color}">${pct}%</div>
+      </div>
+      <div class="budget-amount" style="color:${b.color}">${formatBudget(b.amount)}</div>
+    </div>`;
+  });
+
+  html += `<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between">
+    <div>
+      <div style="font-size:12px;color:var(--text-muted)">KOL Budget</div>
+      <div style="font-size:20px;font-weight:700">1,600,000 THB</div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--text-muted)">Boost Budget</div>
+      <div style="font-size:20px;font-weight:700">1,250,000 THB</div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--text-muted)">Target KPI</div>
+      <div style="font-size:20px;font-weight:700;color:var(--accent)">90M Views</div>
+    </div>
+  </div>`;
+  html += `</div>`;
+  document.getElementById('content-budget').innerHTML = html;
+}
+
+function renderGantt() {
+  const months = ['APR 2026','MAY','JUN','JUL','AUG','SEP','OCT'];
+  const startDate = new Date('2026-04-01');
+  const endDate = new Date('2026-10-31');
+  const totalDays = Math.ceil((endDate - startDate) / 86400000);
+
+  function dateToPercent(d) {
+    const dd = new Date(d);
+    return Math.max(0, Math.min(100, (dd - startDate) / 86400000 / totalDays * 100));
+  }
+
+  const todayPct = dateToPercent(today);
+
+  let html = `<div class="timeline-section">
+    <div class="timeline-header"><div class="timeline-title">Gantt Timeline</div></div>
+    <div class="gantt-wrap"><div class="gantt-container">
+      <div class="gantt-months">${months.map(m => `<div class="gantt-month">${m}</div>`).join('')}</div>`;
+
+  THEMES.forEach((theme, ti) => {
+    html += `<div style="padding:8px 0;font-size:13px;font-weight:700;color:${theme.color};border-bottom:1px solid var(--border)">${theme.name}</div>`;
+    theme.tasks.forEach(task => {
+      const es = getEffectiveStatus(task);
+      const left = dateToPercent(task.date);
+      const right = dateToPercent(task.endDate || task.date);
+      const width = Math.max(right - left, 1);
+      const barColor = es === 'completed' ? 'var(--green)' : es === 'overdue' ? 'var(--red)' : theme.color;
+      const opacity = es === 'completed' ? '0.7' : '1';
+      html += `<div class="gantt-row">
+        <div class="gantt-label"><span class="owner-chip ${ownerClass(task.owner)}" style="margin-right:6px">${task.owner}</span>${task.step}</div>
+        <div class="gantt-bars" style="position:relative">
+          ${todayPct > 0 && todayPct < 100 ? `<div class="today-line" style="left:${todayPct}%"><span class="today-label">Today</span></div>` : ''}
+          <div class="gantt-bar" style="left:${left}%;width:${width}%;background:${barColor};opacity:${opacity}">${task.days}d</div>
+        </div>
+      </div>`;
+    });
+  });
+
+  html += `</div></div></div>`;
+  document.getElementById('content-gantt').innerHTML = html;
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+
+  ['overview','theme1','theme2','theme3','budget','gantt'].forEach(t => {
+    document.getElementById(`content-${t}`).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+// === MODAL ===
+function openModal(themeIdx, taskIdx) {
+  currentThemeIdx = themeIdx;
+  currentTaskIdx = taskIdx;
+  const task = THEMES[themeIdx].tasks[taskIdx];
+  document.getElementById('modalTitle').textContent = `Update: ${task.step}`;
+  document.getElementById('modalStatus').value = task.status;
+  document.getElementById('modalNotes').value = task.notes || '';
+  document.getElementById('statusModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('statusModal').classList.remove('active');
+}
+
+function saveStatus() {
+  if (currentThemeIdx === null) return;
+  const task = THEMES[currentThemeIdx].tasks[currentTaskIdx];
+  task.status = document.getElementById('modalStatus').value;
+  task.notes = document.getElementById('modalNotes').value;
+  task.lastUpdated = new Date().toISOString();
+  closeModal();
+  renderAll();
+  saveToLocal();
+}
+
+// === NOTIFICATIONS ===
+function getAlerts() {
+  const alerts = [];
+  THEMES.forEach(theme => {
+    theme.tasks.forEach(task => {
+      if (task.status === 'completed') return;
+      const diff = daysDiff(task.endDate || task.date);
+      if (diff < 0) {
+        alerts.push({ type:'overdue', title:`OVERDUE: ${task.step}`, detail:`${theme.nameEn} — ${Math.abs(diff)} days overdue — Owner: ${task.owner}`, urgency:0 });
+      } else if (diff <= 3) {
+        alerts.push({ type:'due-soon', title:`DUE SOON: ${task.step}`, detail:`${theme.nameEn} — ${diff} days remaining — Owner: ${task.owner}`, urgency:1 });
+      }
+    });
+  });
+  return alerts.sort((a,b) => a.urgency - b.urgency);
+}
+
+function renderNotifications() {
+  const alerts = getAlerts();
+  document.getElementById('notifCount').textContent = alerts.length;
+  document.getElementById('notifCount').style.display = alerts.length > 0 ? 'flex' : 'none';
+
+  let html = alerts.length === 0 ? '<div class="notif-item" style="text-align:center;color:var(--text-muted)">No alerts</div>' : '';
+  alerts.forEach(a => {
+    const color = a.type === 'overdue' ? 'var(--red)' : 'var(--accent)';
+    html += `<div class="notif-item"><div class="ni-title" style="color:${color}">${a.title}</div><div class="ni-time">${a.detail}</div></div>`;
+  });
+  document.getElementById('notifPanel').innerHTML = html;
+}
+
+function toggleNotifications() {
+  document.getElementById('notifPanel').classList.toggle('active');
+}
+
+// === EXPORT / IMPORT ===
+function exportData() {
+  const data = { version: 1, exportDate: new Date().toISOString(), themes: THEMES };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `LOTUS_2026_status_${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.themes) {
+        data.themes.forEach((imported, i) => {
+          if (THEMES[i] && imported.tasks) {
+            imported.tasks.forEach((it, j) => {
+              if (THEMES[i].tasks[j]) {
+                THEMES[i].tasks[j].status = it.status || 'pending';
+                THEMES[i].tasks[j].notes = it.notes || '';
+                THEMES[i].tasks[j].lastUpdated = it.lastUpdated || '';
+              }
+            });
+          }
+        });
+        renderAll();
+        saveToLocal();
+        alert('Data imported successfully!');
+      }
+    } catch(err) { alert('Error importing file: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+// === LOCAL PERSISTENCE (localStorage — survives refresh) ===
+const LS_KEY = 'lotus2026_status';
+function saveToLocal() {
+  localStorage.setItem(LS_KEY, JSON.stringify(THEMES));
+}
+function loadFromLocal() {
+  const saved = localStorage.getItem(LS_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      data.forEach((theme, i) => {
+        if (THEMES[i]) {
+          theme.tasks.forEach((t, j) => {
+            if (THEMES[i].tasks[j]) {
+              THEMES[i].tasks[j].status = t.status;
+              THEMES[i].tasks[j].notes = t.notes;
+            }
+          });
+        }
+      });
+    } catch(e) {}
+  }
+}
+
+// === RENDER ALL ===
+function renderAll() {
+  renderStats();
+  renderOverview();
+  renderThemeTab(0);
+  renderThemeTab(1);
+  renderThemeTab(2);
+  renderBudget();
+  renderGantt();
+  renderNotifications();
+}
+
+// Init
+loadFromLocal();
+renderAll();
+
+// Close modal on outside click
+document.getElementById('statusModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Close notif panel on outside click
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.notif-wrapper')) {
+    document.getElementById('notifPanel').classList.remove('active');
+  }
+});
+</script>
+</body>
+</html>
